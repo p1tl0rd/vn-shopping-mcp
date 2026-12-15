@@ -145,6 +145,15 @@ test('Chợ Tốt: normalizeVietnamese and matchesAllTokens counter OR-matching'
   // Gateway returns Honda Winner V1 for "canon powershot v1" -> must be rejected
   assert.equal(matchesAllTokens('canon powershot v1', 'Honda Winner V1 chính chủ biển SG'), false);
   assert.equal(matchesAllTokens('điện thoại iphone 13', 'Dien thoai Apple iPhone 13 128GB'), true);
+  // Substring traps: "3d" must not match HP laser printer model codes like M203D / 203dn,
+  // and "in" must not match inside "pin" or "chinh".
+  assert.equal(matchesAllTokens('may in 3d', 'Máy in HP LaserJet Pro M203dn cũ'), false);
+  assert.equal(matchesAllTokens('may in 3d', 'Máy in laser HP M203D in 2 mặt'), false);
+  assert.equal(matchesAllTokens('may in 3d', 'Máy tính pin trâu đồ họa 3D'), false);
+  assert.equal(matchesAllTokens('may in 3d', 'Máy in 3D Bambu Lab A1 Mini 400h'), true);
+  // Compound letter+digit spellings should still match spaced queries
+  assert.equal(matchesAllTokens('ender 3', 'Creality Ender3 Pro kèm nhựa PLA'), true);
+  assert.equal(matchesAllTokens('iphone 13 128', 'Bán iPhone13 128GB quốc tế'), true);
 });
 
 test('Chợ Tốt: buildChototSearchUrl builds verified params only and rejects bad names', () => {

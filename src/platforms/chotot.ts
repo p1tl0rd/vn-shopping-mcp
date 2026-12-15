@@ -143,7 +143,10 @@ export function normalizeVietnamese(input: string): string {
 }
 
 /**
- * Check whether `text` contains every alphanumeric token in `query` (accent-insensitive).
+ * Check whether `text` contains every alphanumeric token in `query` (accent-insensitive,
+ * word-boundary aware). Also indexes letter/digit boundary sub-tokens (e.g. "iPhone13" ->
+ * "iphone", "13") without matching arbitrary substrings like "3d" inside "M203dn" or "in"
+ * inside "pin"/"chinh".
  * Used because Chợ Tốt's gateway UNIONs multi-word queries instead of intersecting them.
  */
 export function matchesAllTokens(query: string, text: string): boolean {
@@ -155,8 +158,18 @@ export function matchesAllTokens(query: string, text: string): boolean {
   if (tokens.length === 0) return true;
 
   const normText = normalizeVietnamese(text);
-  const words = new Set(normText.split(/[^a-z0-9]+/).filter(Boolean));
-  return tokens.every((tok) => words.has(tok) || normText.includes(tok));
+  const words = new Set<string>();
+  for (const word of normText.split(/[^a-z0-9]+/)) {
+    if (!word) continue;
+    words.add(word);
+    const parts = word.match(/[a-z]+|\d+/g);
+    if (parts && parts.length > 1) {
+      for (const part of parts) {
+        words.add(part);
+      }
+    }
+  }
+  return tokens.every((tok) => words.has(tok));
 }
 
 export function resolveChototRegion(input?: string): string | undefined {
