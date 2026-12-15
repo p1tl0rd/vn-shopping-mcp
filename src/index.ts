@@ -11,6 +11,9 @@ import { registerStatusTools } from './tools/status.js';
 import { registerReviewTools } from './tools/reviews.js';
 import { registerShopTools } from './tools/shop.js';
 import { registerFlashSaleTools } from './tools/flashsale.js';
+import { registerChototTools } from './tools/chotot.js';
+import { registerLazadaTools } from './tools/lazada.js';
+import { registerResearchTools } from './tools/research.js';
 import { registerCartTools } from './tools/cart.js';
 import { registerCheckoutTools } from './tools/checkout.js';
 import { registerAccountTools } from './tools/account.js';
@@ -30,13 +33,13 @@ async function main() {
   console.log = console.error;
 
   const server = new McpServer({
-    name: 'shopee-mcp',
+    name: 'vn-shopping-mcp',
     version: pkg.version,
   });
 
-  // Register tool groups. Every tool runs through the shared, logged-in browser
-  // session (see src/browser/session.ts) — sign in once with the `login`
-  // tool or `shopee-mcp login`.
+  // Register tool groups. Shopee tools run through the signed-in CloakBrowser
+  // session (src/browser/session.ts), while Chợ Tốt, Lazada VN, TikTok Shop,
+  // and Lightpanda web extraction work through their dedicated adapters.
   registerSearchTools(server);
   registerDiscoverTools(server);
   registerProductTools(server);
@@ -45,6 +48,9 @@ async function main() {
   registerShopTools(server);
   registerFlashSaleTools(server);
   registerStatusTools(server);
+  registerChototTools(server);
+  registerLazadaTools(server);
+  registerResearchTools(server);
   // Experimental account tools (reads of the user's own data, and the only
   // tools that modify the account). Registered hidden; account mode shows them
   // once the session is confirmed logged in (see src/account-mode.ts).

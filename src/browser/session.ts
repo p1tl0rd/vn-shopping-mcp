@@ -7,7 +7,7 @@ import type { BrowserContext, Page, Response } from 'playwright-core';
 
 // ─── Configuration ────────────────────────────────────────────────────────────
 
-export const DOMAIN = process.env.SHOPEE_DOMAIN || 'shopee.co.id';
+export const DOMAIN = process.env.SHOPEE_DOMAIN || 'shopee.vn';
 export const BASE_URL = `https://${DOMAIN}`;
 
 // Shopee tailors its web app to the visitor's region, so the browser's locale and
@@ -34,8 +34,8 @@ const REGION_DEFAULTS: Record<string, Region> = {
   '.br': { locale: 'pt-BR', timezone: 'America/Sao_Paulo', currency: 'BRL' },
 };
 
-// Falls back to the Indonesian defaults, matching the default SHOPEE_DOMAIN.
-const FALLBACK_REGION = REGION_DEFAULTS['.id'];
+// Falls back to the Vietnamese defaults, matching the default SHOPEE_DOMAIN.
+const FALLBACK_REGION = REGION_DEFAULTS['.vn'];
 
 /** Region defaults for a Shopee domain, chosen by its TLD suffix. */
 export function regionFor(domain: string): Region {

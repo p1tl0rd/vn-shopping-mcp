@@ -65,8 +65,12 @@ export function formatShopVouchers(shopId: string, vouchers: ShopVoucher[]): str
 }
 
 /** Buttons on a shop's voucher strip read "Claim" until claimed, then "Use". */
-const VOUCHER_BUTTON = '^(claim|klaim|simpan|use|pakai|gunakan|領取|使用)$';
-const VOUCHER_CLAIM = '^(claim|klaim|simpan|領取)$';
+export const VOUCHER_BUTTON =
+  '^(claim|klaim|simpan|lưu|use|pakai|gunakan|dùng ngay|sử dụng|領取|使用)$';
+export const VOUCHER_CLAIM = '^(claim|klaim|simpan|lưu|領取)$';
+export const LIKE_BUTTON = '^(favorite|favorit|disukai|suka|đã thích|thích|喜歡|喜欢)\\s*\\(';
+export const FOLLOW_BUTTON = '^(follow|ikuti|theo dõi|關注|关注)$';
+export const FOLLOWING_BUTTON = '^(following|mengikuti|đang theo dõi|已關注|已关注)$';
 
 // ─── like and follow ─────────────────────────────────────────────────────────
 
@@ -136,8 +140,8 @@ export function registerActionTools(server: McpServer): void {
         }>(shopeeUrl(`/product/${ids.shopId}/${ids.itemId}`), {
           stateApi: 'pdp/get_pc',
           actionApi: like ? 'pages/like_items' : 'pages/unlike_items',
-          // The heart button reads "Favorite (6,3k)" / "Favorit (…)" / "喜歡 (…)".
-          button: '^(favorite|favorit|disukai|suka|喜歡|喜欢)\\s*\\(',
+          // The heart button reads "Favorite (6,3k)" / "Favorit (…)" / "Đã thích (…)" / "喜歡 (…)".
+          button: LIKE_BUTTON,
           isOn: (pdp) => pdp.data?.product_review?.liked,
           want: like,
           words: { page: 'product', button: 'like', action: like ? 'like' : 'unlike' },
@@ -173,8 +177,8 @@ export function registerActionTools(server: McpServer): void {
         >(shopeeUrl(`/shop/${shopId}`), {
           stateApi: 'shop/get_shop_base_v2',
           actionApi: follow ? 'shop/follow' : 'shop/unfollow',
-          // Follow ⇄ Following ("Ikuti" ⇄ "Mengikuti", "關注" ⇄ "已關注").
-          button: follow ? '^(follow|ikuti|關注|关注)$' : '^(following|mengikuti|已關注|已关注)$',
+          // Follow ⇄ Following ("Ikuti" ⇄ "Mengikuti", "Theo dõi" ⇄ "Đang theo dõi", "關注" ⇄ "已關注").
+          button: follow ? FOLLOW_BUTTON : FOLLOWING_BUTTON,
           isOn: (shop) => shop.data?.followed,
           want: follow,
           words: { page: 'shop', button: 'Follow', action: follow ? 'follow' : 'unfollow' },

@@ -602,11 +602,11 @@ test('regionFor: Thailand, Vietnam, the Philippines and Brazil', () => {
   });
 });
 
-test('regionFor: an unmapped domain falls back to the Indonesian defaults', () => {
+test('regionFor: an unmapped domain falls back to the Vietnamese defaults', () => {
   assert.deepEqual(regionFor('shopee.com.mx'), {
-    locale: 'id-ID',
-    timezone: 'Asia/Jakarta',
-    currency: 'IDR',
+    locale: 'vi-VN',
+    timezone: 'Asia/Ho_Chi_Minh',
+    currency: 'VND',
   });
 });
 
@@ -1347,8 +1347,8 @@ test('formatOrder: status, shop, items and total', () => {
   const out = formatOrder(fakeOrder(7), 1);
   assert.ok(out.startsWith('1. **Order `7`** · Completed'));
   assert.ok(out.includes('🏪 iconcomp'));
-  assert.ok(out.includes('• NVME 256GB (Hitam) × 1 · Rp650.000'));
-  assert.ok(out.includes('💰 Total: Rp589.000'));
+  assert.ok(out.includes('• NVME 256GB (Hitam) × 1 · ₫650.000'));
+  assert.ok(out.includes('💰 Total: ₫589.000'));
 });
 
 test('formatOrderDetail: timeline and tracking, never the address or phone', () => {
@@ -1453,8 +1453,8 @@ test('shopVouchersFrom / formatShopVouchers: lists vouchers and marks claimed on
   const vouchers = shopVouchersFrom(tab);
   assert.equal(vouchers.length, 2);
   const out = formatShopVouchers('9', vouchers);
-  assert.ok(out.includes('**Rp53.900 off** | code `A`'));
-  assert.ok(out.includes('min. spend Rp539.000'));
+  assert.ok(out.includes('**₫53.900 off** | code `A`'));
+  assert.ok(out.includes('min. spend ₫539.000'));
   assert.ok(out.split('\n').find((l) => l.includes('code `B`')) !== undefined);
   assert.ok(out.includes('✅ claimed'));
   assert.ok(formatShopVouchers('9', []).includes('no claimable vouchers'));
@@ -1790,7 +1790,7 @@ test('search cards: a voucher price is shown beside the price everyone pays', ()
     totalCount: 2,
     nomore: true,
   });
-  assert.match(text, /💰 Rp304\.920 \| 🎟 Rp295\.772 with shop voucher/);
+  assert.match(text, /💰 ₫304\.920 \| 🎟 ₫295\.772 with shop voucher/);
   assert.equal(text.match(/with shop voucher/g)?.length, 1);
 });
 
@@ -1996,7 +1996,7 @@ test('formatShopResult: name, badges, stats, and the location from its listings'
     [
       '1. **Logitech Official Shop** [Shopee Mall] · @logitechstore',
       '   ⭐ 4.9 | 👥 674.596 followers | 📦 175 products | 💬 99% response (~1 h) | 📍 KOTA JAKARTA PUSAT',
-      '   🆔 Shop ID: `37146675` | 🔗 https://shopee.co.id/logitechstore',
+      '   🆔 Shop ID: `37146675` | 🔗 https://shopee.vn/logitechstore',
     ].join('\n'),
   );
 });
@@ -2004,7 +2004,7 @@ test('formatShopResult: name, badges, stats, and the location from its listings'
 test('formatShopResult: a bare shop still gets a name and a working link', () => {
   assert.equal(
     formatShopResult({ shopid: 9 }, 3),
-    '3. **Shop 9**\n   🆔 Shop ID: `9` | 🔗 https://shopee.co.id/shop/9',
+    '3. **Shop 9**\n   🆔 Shop ID: `9` | 🔗 https://shopee.vn/shop/9',
   );
 });
 
@@ -2271,7 +2271,7 @@ test('formatCategoryListing: total, sort and product entries', () => {
   assert.ok(out.includes('**Komputer & Aksesoris** (`11044364`), recommended'));
   assert.ok(out.includes('443 products | showing 2'));
   assert.ok(out.includes('2. **Blue Switch Keyboard'));
-  assert.ok(out.includes('https://shopee.co.id/product/276836305/23638688149'));
+  assert.ok(out.includes('https://shopee.vn/product/276836305/23638688149'));
 });
 
 test('pdpFeed: tells the PDP’s two feeds apart and ignores other products', () => {
@@ -2312,7 +2312,7 @@ test('formatRecommendations: titled by kind, with the voucher price split out', 
   assert.ok(out.startsWith('🧭 **More from the same shop** for "ProtoArc EM11"'));
   assert.ok(out.includes('3. **ProtoArc EM18 Mouse Ultra Tipis'));
   // The card's price has a shop voucher folded in; the entry shows both.
-  assert.ok(out.includes('Rp304.920 | 🎟 Rp295.772 with shop voucher'));
+  assert.ok(out.includes('₫304.920 | 🎟 ₫295.772 with shop voucher'));
   const similar = formatRecommendations('similar', { shopId: '1', itemId: '2' }, undefined, items);
   assert.ok(similar.startsWith('🧭 **Similar products** for item `2`'));
 });

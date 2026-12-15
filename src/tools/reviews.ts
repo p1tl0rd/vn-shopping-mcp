@@ -37,8 +37,9 @@ async function clickFilter(page: Page, filter: ReviewFilter): Promise<boolean> {
     let hit: { c: HTMLElement; t: string } | undefined;
     if (/^[1-5]$/.test(f)) hit = labelled.find((x) => x.t.startsWith(`${f} `));
     else if (f === 'with_comments')
-      hit = labelled.find((x) => /comment|komentar|評論|评论/.test(x.t));
-    else if (f === 'with_media') hit = labelled.find((x) => /media|foto|照片|相片/.test(x.t));
+      hit = labelled.find((x) => /comment|komentar|bình luận|評論|评论/.test(x.t));
+    else if (f === 'with_media')
+      hit = labelled.find((x) => /media|foto|hình ảnh|video|照片|相片/.test(x.t));
     const chip = hit?.c;
     if (!chip) return false;
     chip.click();

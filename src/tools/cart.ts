@@ -106,13 +106,14 @@ export function modelOptionLabels(item: PdpItem, model: PdpModel): string[] | nu
   return picks.filter((_, i) => real.includes(tiers[i]) && tiers[i].options.length > 1);
 }
 
-const ADD_TO_CART = 'add to cart|masukkan keranjang|tambah ke keranjang|加入購物車|加入购物车';
+export const ADD_TO_CART =
+  'add to cart|masukkan keranjang|tambah ke keranjang|thêm vào giỏ hàng|加入購物車|加入购物车';
 const SELECT_API = 'cart_panel/select_variation_pc';
 // Quantity steppers and the cart row's remove link, in the storefront languages
-// the account tools support (English, Indonesian, Chinese).
-const INCREASE = '^(increase|tambah|增加)$';
-const DECREASE = '^(decrease|kurangi|減少|减少)$';
-const DELETE = '^(delete|hapus|刪除|删除)$';
+// the account tools support (English, Indonesian, Vietnamese, Chinese).
+export const INCREASE = '^(increase|tambah|tăng|增加)$';
+export const DECREASE = '^(decrease|kurangi|giảm|減少|减少)$';
+export const DELETE = '^(delete|hapus|xóa|xoá|刪除|删除)$';
 
 /**
  * Set the buy box quantity by clicking its "+" — the box itself is a React-owned
