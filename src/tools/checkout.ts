@@ -11,7 +11,7 @@
  *    holds the buyer's address, phone, name and payment method; none of it is read.
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { Page } from 'playwright-core';
+import type { Page } from 'patchright';
 import { z } from 'zod';
 import { collectedJson, shopeeCaptureAll, shopeeUrl } from '../api/client.js';
 import { CURRENCY, clickButton, waitForCollected } from '../browser/session.js';

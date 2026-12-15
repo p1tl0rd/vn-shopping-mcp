@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * The `shopee-mcp` command. With no subcommand it serves MCP over stdio, which
- * is what MCP clients run; the subcommands are for setting up by hand.
+ * The `shopee-mcp` / `vn-shopping-mcp` CLI. With no subcommand it serves MCP
+ * over stdio; subcommands handle browser setup, Shopee login, and diagnostics.
  * Each command is imported lazily so `--help` doesn't load the browser stack.
  */
 // Before any command loads: session.js reads its settings from the environment.
@@ -13,39 +13,45 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
   engines: { node: string };
 };
 
-const HELP = `shopee-mcp ${pkg.version}: an MCP server for exploring Shopee through your own logged-in browser.
+const HELP = `vn-shopping-mcp ${pkg.version}: 100% free open-source MCP server for Shopee VN, Chợ Tốt, Lazada VN & TikTok Shop VN.
 
 Usage:
-  shopee-mcp            Start the MCP server over stdio (your MCP client runs this)
-  shopee-mcp install    Download the CloakBrowser browser now, instead of on first use
-                        (add --prune to delete old browser builds a previous version left behind)
-  shopee-mcp login      Open a browser window and sign in to Shopee once
-  shopee-mcp doctor     Check your setup (add --login to also check the saved session)
-  shopee-mcp --help     Show this help
-  shopee-mcp --version  Print the version
+  node build/cli.js            Start the MCP server over stdio (your MCP client runs this)
+  node build/cli.js install    Download the free open-source Apostate Chromium browser now
+                               (add --prune to delete old browser builds a previous version left behind)
+  node build/cli.js login      Open a browser window and sign in to Shopee VN once
+  node build/cli.js doctor     Check your setup (add --login to also check the saved session)
+  node build/cli.js --help     Show this help
+  node build/cli.js --version  Print the version
 
-Not installed globally? Run any command as: npx -y @bintangtimurlangit/shopee-mcp <command>
-With an MCP client running, ask your agent to log in instead: it uses the server's own window.`;
+Tip: set SHOPEE_BROWSER=chrome to use your already-installed Google Chrome instead of downloading Apostate.
+With an MCP client running, ask your agent to call \`login\` instead: it uses the server's own window.`;
 
 async function install(prune: boolean): Promise<void> {
-  const { binaryInfo, ensureBinary } = await import('cloakbrowser');
-  const info = binaryInfo();
-  if (info.installed) {
-    console.log(`CloakBrowser ${info.version} is already installed:\n  ${info.binaryPath}`);
+  const { BROWSER_ENGINE, PROFILE_DIR } = await import('./browser/session.js');
+  if (BROWSER_ENGINE === 'chrome') {
+    console.log(
+      'SHOPEE_BROWSER=chrome is active: Shopee will use your system Google Chrome via Patchright (no download needed).',
+    );
+    return;
+  }
+
+  const { discoverBinary, ensureBinary, CHROMIUM_VERSION } = await import('@heretic-tech/apostate');
+  const existing = await discoverBinary();
+  if (existing) {
+    console.log(
+      `Apostate Chromium ${existing.chromium_version ?? CHROMIUM_VERSION} is already installed:\n  ${existing.executable}`,
+    );
   } else {
-    // ensureBinary prints its own download progress.
     const binaryPath = await ensureBinary();
     console.log(
-      `\n✅ CloakBrowser installed:\n  ${binaryPath}\n\n` +
-        'Next: add shopee-mcp to your MCP client, then ask your agent to log in to Shopee.',
+      `\n✅ Apostate Chromium (${CHROMIUM_VERSION}, 100% free open-source, no key needed) installed:\n  ${binaryPath}\n\n` +
+        'Next: add vn-shopping-mcp to your MCP client, then run `node build/cli.js login` (or call the `login` tool).',
     );
   }
   if (!prune) return;
 
-  // Pruning runs only after the current build is confirmed, so it can't leave
-  // the user without a browser.
   const { pruneBuilds, megabytes, cacheRoot } = await import('./browser-cache.js');
-  const { PROFILE_DIR } = await import('./browser/session.js');
   const { profileLockHolder } = await import('./profile-lock.js');
   const removed = pruneBuilds(profileLockHolder(PROFILE_DIR));
   if (removed.length === 0) {
@@ -92,6 +98,6 @@ async function run(cmd: string | undefined, args: string[]): Promise<void> {
 
 const [cmd, ...args] = process.argv.slice(2);
 run(cmd, args).catch((err: unknown) => {
-  console.error(`shopee-mcp ${cmd}: ${err instanceof Error ? err.message : String(err)}`);
+  console.error(`vn-shopping-mcp ${cmd}: ${err instanceof Error ? err.message : String(err)}`);
   process.exitCode = 1;
 });

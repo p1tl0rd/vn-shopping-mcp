@@ -1,5 +1,5 @@
-import { chromium } from 'playwright-core';
-import type { Browser, BrowserContext, Page } from 'playwright-core';
+import { chromium } from 'patchright';
+import type { Browser, BrowserContext, Page } from 'patchright';
 import { debug } from './session.js';
 import { envMs } from '../utils/env.js';
 import { ToolError } from '../utils/errors.js';

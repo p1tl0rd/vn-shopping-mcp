@@ -128,7 +128,7 @@ import {
 import type { ButtonPattern } from '../src/browser/session.js';
 import { idleTimer } from '../src/browser/idle.js';
 import { envMs } from '../src/utils/env.js';
-import type { Page } from 'playwright-core';
+import type { Page } from 'patchright';
 import type {
   SearchItem,
   ItemBasic,
@@ -1595,7 +1595,7 @@ test('quitting waits for the browser to finish closing', { timeout: 15000 }, asy
   const hooks = `
     const stub = 'data:text/javascript,' + encodeURIComponent(${JSON.stringify(browser)});
     export const resolve = (specifier, context, next) =>
-      specifier === 'cloakbrowser' ? { url: stub, shortCircuit: true } : next(specifier, context);`;
+      specifier === '@heretic-tech/apostate' ? { url: stub, shortCircuit: true } : next(specifier, context);`;
   const useStub =
     'data:text/javascript,' +
     encodeURIComponent(
@@ -2085,13 +2085,14 @@ test('staleBuilds: everything but the current build, nothing when none is curren
     '.welcome_shown',
     'chromium-144.0.9',
   ];
-  assert.deepEqual(staleBuilds(entries, '/c/.cloakbrowser/chromium-146.0.2-pro'), [
+  assert.deepEqual(staleBuilds(entries, '/c/.apostate/chromium-146.0.2-pro'), [
     'chromium-145.0.1',
     'chromium-144.0.9',
   ]);
+  assert.deepEqual(staleBuilds(['154.0.1', '155.0.8059.31'], '/c/155.0.8059.31'), ['154.0.1']);
   assert.deepEqual(staleBuilds(entries, null), []);
   assert.deepEqual(staleBuilds(['chromium-1.2'], '/x/chromium-1.2'), []);
-  assert.equal(cacheRoot({ CLOAKBROWSER_CACHE_DIR: '/custom' }), '/custom');
+  assert.equal(cacheRoot({ APOSTATE_CACHE_DIR: '/custom' }), '/custom');
 });
 
 test('prune: only finished builds count, and nothing goes while a browser is running', () => {

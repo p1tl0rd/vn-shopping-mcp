@@ -28,8 +28,8 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 };
 
 async function main() {
-  // stdout carries the MCP protocol. cloakbrowser reports its first-run binary
-  // download with console.log, which would corrupt it, so send that to stderr.
+  // stdout carries the MCP protocol. Browser startup/download notices must go
+  // to stderr so they never corrupt JSON-RPC framing.
   console.log = console.error;
 
   const server = new McpServer({
@@ -37,7 +37,7 @@ async function main() {
     version: pkg.version,
   });
 
-  // Register tool groups. Shopee tools run through the signed-in CloakBrowser
+  // Register tool groups. Shopee tools run through the signed-in Apostate/Patchright
   // session (src/browser/session.ts), while Chợ Tốt, Lazada VN, TikTok Shop,
   // and Lightpanda web extraction work through their dedicated adapters.
   registerSearchTools(server);

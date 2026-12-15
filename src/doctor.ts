@@ -1,11 +1,17 @@
 /**
- * `shopee-mcp doctor`: check each thing a first run needs and print a fix for
- * whatever is missing. Everything except the opt-in login check is read-only and
- * never opens the browser.
+ * `node build/cli.js doctor`: check each thing a first run needs and print a fix
+ * for whatever is missing. Everything except the opt-in login check is read-only
+ * and never opens the browser.
  */
 import fs from 'node:fs';
-import { binaryInfo } from 'cloakbrowser';
-import { PROFILE_DIR, getContext, isLoggedIn, closeContext } from './browser/session.js';
+import { CHROMIUM_VERSION, discoverBinary } from '@heretic-tech/apostate';
+import {
+  BROWSER_ENGINE,
+  PROFILE_DIR,
+  getContext,
+  isLoggedIn,
+  closeContext,
+} from './browser/session.js';
 import { profileInUseMessage, profileLockHolder } from './profile-lock.js';
 import { listBuilds, megabytes, type CachedBuild } from './browser-cache.js';
 
@@ -46,31 +52,43 @@ export function displayCheck(platform: NodeJS.Platform, env: NodeJS.ProcessEnv):
         label,
         status: 'fail',
         detail: 'no DISPLAY or WAYLAND_DISPLAY set; the browser window has nowhere to open',
-        fix: 'Run from a desktop session, or wrap the command in a virtual display: `xvfb-run -a npx -y @bintangtimurlangit/shopee-mcp`',
+        fix: 'Run from a desktop session, or wrap the command in a virtual display: `xvfb-run -a node build/cli.js`',
       };
 }
 
-function binaryCheck(): Check {
-  const label = 'CloakBrowser';
-  const override = process.env.CLOAKBROWSER_BINARY_PATH;
+async function binaryCheck(): Promise<Check> {
+  if (BROWSER_ENGINE === 'chrome') {
+    return {
+      label: 'Shopee browser',
+      status: 'ok',
+      detail: 'SHOPEE_BROWSER=chrome (system Chrome via Patchright)',
+    };
+  }
+
+  const label = 'Apostate';
+  const override = process.env.APOSTATE_BINARY;
   if (override) {
     return fs.existsSync(override)
-      ? { label, status: 'ok', detail: `CLOAKBROWSER_BINARY_PATH ${override}` }
+      ? { label, status: 'ok', detail: `APOSTATE_BINARY ${override}` }
       : {
           label,
           status: 'fail',
-          detail: `CLOAKBROWSER_BINARY_PATH points at a missing file: ${override}`,
-          fix: 'Fix or unset CLOAKBROWSER_BINARY_PATH',
+          detail: `APOSTATE_BINARY points at a missing file: ${override}`,
+          fix: 'Fix or unset APOSTATE_BINARY',
         };
   }
-  const info = binaryInfo();
-  return info.installed
-    ? { label, status: 'ok', detail: `${info.version} at ${info.binaryPath}` }
+  const found = await discoverBinary();
+  return found
+    ? {
+        label,
+        status: 'ok',
+        detail: `${found.chromium_version ?? CHROMIUM_VERSION} at ${found.executable} (${found.source})`,
+      }
     : {
         label,
         status: 'fail',
         detail: 'browser not downloaded yet',
-        fix: 'Run `npx -y @bintangtimurlangit/shopee-mcp install` (otherwise the first tool call downloads it and may time out)',
+        fix: 'Run `node build/cli.js install` (or set SHOPEE_BROWSER=chrome to use installed Google Chrome)',
       };
 }
 
@@ -89,7 +107,7 @@ export function cacheCheck(builds: CachedBuild[]): Check {
     label,
     status: 'warn',
     detail: lines.join('\n'),
-    fix: `Run \`npx -y @bintangtimurlangit/shopee-mcp install --prune\` to delete the unused builds and free ${freed}`,
+    fix: `Run \`node build/cli.js install --prune\` to delete the unused builds and free ${freed}`,
   };
 }
 
@@ -100,7 +118,7 @@ function profileChecks(): Check[] {
         label: 'Profile',
         status: 'warn',
         detail: `${PROFILE_DIR} does not exist yet`,
-        fix: 'It is created when you first sign in: ask your agent to call the `login` tool, or run `npx -y @bintangtimurlangit/shopee-mcp login`',
+        fix: 'It is created when you first sign in: ask your agent to call the `login` tool, or run `node build/cli.js login`',
       },
     ];
   }
@@ -126,7 +144,8 @@ async function loginCheck(enabled: boolean, earlier: Check[]): Promise<Check> {
     return {
       label,
       status: 'skip',
-      detail: 'run `shopee-mcp doctor --login` to check (opens the browser headless for a moment)',
+      detail:
+        'run `node build/cli.js doctor --login` to check (opens the browser headless for a moment)',
     };
   }
   const blocker = earlier.find((c) => c.status === 'fail');
@@ -143,7 +162,7 @@ async function loginCheck(enabled: boolean, earlier: Check[]): Promise<Check> {
           label,
           status: 'fail',
           detail: 'not signed in',
-          fix: 'Ask your agent to call the `login` tool, or run `npx -y @bintangtimurlangit/shopee-mcp login`',
+          fix: 'Ask your agent to call the `login` tool, or run `node build/cli.js login`',
         };
   } finally {
     await closeContext().catch(() => {});
@@ -172,7 +191,7 @@ export function formatReport(checks: Check[]): string {
 export async function runDoctor(opts: { nodeRange: string; checkLogin: boolean }): Promise<number> {
   const checks = [
     nodeCheck(process.versions.node, opts.nodeRange),
-    binaryCheck(),
+    await binaryCheck(),
     cacheCheck(listBuilds()),
     displayCheck(process.platform, process.env),
     ...profileChecks(),

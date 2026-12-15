@@ -1,14 +1,22 @@
-import { launchPersistentContext } from 'cloakbrowser';
+import { launchPersistentContext as launchApostatePersistentContext } from '@heretic-tech/apostate';
 import os from 'node:os';
 import path from 'node:path';
+import { chromium } from 'patchright';
+import type { BrowserContext, Page, Response } from 'patchright';
 import { idleTimer } from './idle.js';
 import { envMs } from '../utils/env.js';
-import type { BrowserContext, Page, Response } from 'playwright-core';
 
 // ─── Configuration ────────────────────────────────────────────────────────────
 
 export const DOMAIN = process.env.SHOPEE_DOMAIN || 'shopee.vn';
 export const BASE_URL = `https://${DOMAIN}`;
+
+export type ShopeeBrowserEngine = 'apostate' | 'chrome';
+export const BROWSER_ENGINE: ShopeeBrowserEngine =
+  process.env.SHOPEE_BROWSER?.trim().toLowerCase() === 'chrome' ? 'chrome' : 'apostate';
+
+const FINGERPRINT_PLATFORM =
+  process.env.SHOPEE_FINGERPRINT_PLATFORM?.trim().toLowerCase() || 'windows';
 
 // Shopee tailors its web app to the visitor's region, so the browser's locale and
 // timezone must match the domain we're browsing — a Malaysian store opened with an
@@ -69,12 +77,6 @@ export const PROFILE_DIR =
 // Set SHOPEE_HEADLESS=true only to experiment.
 export const HEADLESS = process.env.SHOPEE_HEADLESS === 'true';
 
-// NOTE(audit Bug 6): this Windows Chrome/124 UA contradicts CloakBrowser's own
-// fingerprint (current Chromium, real host platform). Dropping it is probably
-// right but can invalidate saved logins, so it waits for a live check.
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
-
 // Verbose logging is opt-in: only an explicit "true" enables it, so an unset,
 // empty or malformed DEBUG leaves it off. Resolved once, and exported so every
 // caller shares one definition of "is debugging on" rather than re-reading env.
@@ -88,8 +90,9 @@ export function debug(msg: string): void {
 //
 // Shopee gates product data behind per-request anti-fraud signatures that only
 // its own SDK, running in a non-detected browser, can mint. So we drive
-// CloakBrowser (a fingerprint-patched Chromium) against a persistent profile the
-// user logs into once (the `login` tool or `shopee-mcp login`). We never
+// Apostate (a 100% free, open-source fingerprint-patched Chromium, or system Chrome
+// via Patchright when SHOPEE_BROWSER=chrome) against a persistent profile the
+// user logs into once (the `login` tool or `node build/cli.js login`). We never
 // hand-craft the signed request — instead we navigate to the relevant page and
 // intercept the response Shopee's app fires (see captureJson).
 
@@ -110,20 +113,33 @@ const trackActivity = idleTimer(IDLE_MS, () => {
 });
 
 async function createContext(headless: boolean): Promise<BrowserContext> {
+  if (BROWSER_ENGINE === 'chrome') {
+    debug(
+      `Launching system Chrome via Patchright (headless=${headless}, locale=${LOCALE}, tz=${TIMEZONE}) ` +
+        `with profile: ${PROFILE_DIR}`,
+    );
+    return chromium.launchPersistentContext(PROFILE_DIR, {
+      channel: 'chrome',
+      headless,
+      locale: LOCALE,
+      timezoneId: TIMEZONE,
+      viewport: { width: 1366, height: 768 },
+      args: ['--disable-dev-shm-usage'],
+    });
+  }
+
   debug(
-    `Launching CloakBrowser (headless=${headless}, locale=${LOCALE}, tz=${TIMEZONE}) ` +
+    `Launching Apostate (headless=${headless}, platform=${FINGERPRINT_PLATFORM}, locale=${LOCALE}, tz=${TIMEZONE}) ` +
       `with profile: ${PROFILE_DIR}`,
   );
-  return launchPersistentContext({
-    userDataDir: PROFILE_DIR,
+  return (await launchApostatePersistentContext(PROFILE_DIR, {
     headless,
-    userAgent: USER_AGENT,
+    fingerprintPlatform: FINGERPRINT_PLATFORM,
     locale: LOCALE,
     timezone: TIMEZONE,
-    viewport: { width: 1366, height: 768 },
-    humanize: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
-  });
+    geoip: false,
+    args: ['--disable-dev-shm-usage'],
+  })) as BrowserContext;
 }
 
 /**
@@ -360,9 +376,9 @@ export const waitForCollected = (
 
 // ─── Buttons ──────────────────────────────────────────────────────────────────
 //
-// Clicks are a plain DOM `click()`, not Playwright's: CloakBrowser's humanised
-// pointer first scrolls the element into view, which throws on Shopee's
-// virtualised option lists.
+// Clicks are a plain DOM `click()`, not Playwright's: a simulated pointer
+// first scrolls the element into view, which throws on Shopee's virtualised
+// option lists.
 
 /** A button label to match: a case-insensitive regex source, or what `exactly` returns. */
 export type ButtonPattern = string | { source: string; flags: string };

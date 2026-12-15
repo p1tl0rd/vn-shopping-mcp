@@ -1,41 +1,44 @@
 /**
- * CloakBrowser keeps each Chromium build it downloads (~350 MB unpacked) in its
- * cache as `chromium-<version>[-pro]`, and a wrapper upgrade fetches a new build
- * without removing the old one. This lists the builds and prunes the ones the
- * installed cloakbrowser no longer uses.
+ * Apostate keeps each Chromium build it downloads under `<cacheDir>/<version>/`.
+ * When upgrading `@heretic-tech/apostate`, older version folders remain on disk.
+ * This lists cached builds and prunes the ones the installed Apostate version no longer uses.
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { binaryInfo } from 'cloakbrowser';
+import { CHROMIUM_VERSION } from '@heretic-tech/apostate';
 import type { LockHolder } from './profile-lock.js';
 
 export interface CachedBuild {
   name: string;
   bytes: number;
-  /** The build the installed cloakbrowser launches. */
+  /** The build the installed Apostate launches. */
   current: boolean;
   /** Safe to delete: another build is current. */
   stale: boolean;
 }
 
-/** Mirrors cloakbrowser's getCacheDir(), which the package doesn't export. */
+/** Mirrors Apostate's defaultCacheDir(). */
 export function cacheRoot(env: NodeJS.ProcessEnv = process.env): string {
-  return env.CLOAKBROWSER_CACHE_DIR || path.join(os.homedir(), '.cloakbrowser');
+  if (env.APOSTATE_CACHE_DIR) return env.APOSTATE_CACHE_DIR;
+  if (process.platform === 'win32') {
+    return path.join(env.LOCALAPPDATA || env.TEMP || os.homedir(), 'apostate', 'cache');
+  }
+  if (process.platform === 'darwin')
+    return path.join(os.homedir(), 'Library', 'Caches', 'apostate');
+  return path.join(env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'apostate');
 }
 
 /**
- * A finished build's folder. Anything else that starts with `chromium-` is not
- * ours to delete: `chromium-<version>.partial-<uuid>` is a download another
- * process is still writing, and `chromium-1140` is Playwright's own browser
- * when CLOAKBROWSER_CACHE_DIR points at a shared folder.
+ * A finished build's folder. Matches Apostate version folders (`155.0.8059.31`)
+ * as well as `chromium-<version>[-pro]` entries while ignoring `.extract-*` or partial folders.
  */
-const BUILD = /^chromium-\d+(\.\d+)+(-pro)?$/;
+const BUILD = /^(?:chromium-)?\d+(\.\d+)+(-pro)?$/;
 
 /**
- * Cache entries that are Chromium builds other than `currentDir` (the build the
- * installed cloakbrowser launches). With no current build nothing counts as
- * stale, so a prune can never leave the user with no browser at all.
+ * Cache entries that are Chromium builds other than `currentDir`. With no
+ * current build nothing counts as stale, so a prune can never leave the user
+ * with no browser at all.
  */
 export function staleBuilds(entries: string[], currentDir: string | null | undefined): string[] {
   if (!currentDir) return [];
@@ -52,8 +55,8 @@ function sizeOf(p: string): number {
 export function listBuilds(): CachedBuild[] {
   const root = cacheRoot();
   if (!fs.existsSync(root)) return [];
-  const info = binaryInfo();
-  const currentDir = info.installed ? info.cacheDir : null;
+  const currentVersionDir = path.join(root, CHROMIUM_VERSION);
+  const currentDir = fs.existsSync(currentVersionDir) ? currentVersionDir : null;
   const entries = fs.readdirSync(root).filter((e) => BUILD.test(e));
   const stale = new Set(staleBuilds(entries, currentDir));
   return entries.map((name) => ({
@@ -66,9 +69,6 @@ export function listBuilds(): CachedBuild[] {
 
 /**
  * Delete every build except the current one. Returns what was removed.
- * `inUse` is whoever holds the browser profile: a running browser may have been
- * launched from a build that has since stopped being the current one, so
- * nothing is deleted while one runs.
  */
 export function pruneBuilds(inUse: LockHolder | null): CachedBuild[] {
   if (inUse) {

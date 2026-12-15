@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { Page } from 'playwright-core';
+import type { Page } from 'patchright';
 import { z } from 'zod';
 import { ShopeeAPIError, checkShopeeJson, shopeeCaptureAll, shopeeUrl } from '../api/client.js';
 import { BASE_URL, waitForCollected } from '../browser/session.js';

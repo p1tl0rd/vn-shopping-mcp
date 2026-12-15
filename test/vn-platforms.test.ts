@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -10,7 +11,14 @@ import {
   lightpandaCdpUrl,
   lightpandaTimeoutMs,
 } from '../src/browser/lightpanda.js';
-import { BASE_URL, CURRENCY, DOMAIN, LOCALE, TIMEZONE } from '../src/browser/session.js';
+import {
+  BASE_URL,
+  BROWSER_ENGINE,
+  CURRENCY,
+  DOMAIN,
+  LOCALE,
+  TIMEZONE,
+} from '../src/browser/session.js';
 import {
   buildChototSearchUrl,
   computePriceStats,
@@ -62,9 +70,9 @@ import { registerStatusTools } from '../src/tools/status.js';
 import { registerVariantTools } from '../src/tools/variants.js';
 import { ToolError } from '../src/utils/errors.js';
 
-// ─── Shopee VN defaults & Vietnamese UI labels ───────────────────────────────
+// ─── Shopee VN defaults & 100% free open-source browser engine ───────────────
 
-test('Shopee defaults: configured for shopee.vn / vi-VN / Asia/Ho_Chi_Minh / VND', () => {
+test('Shopee defaults: configured for shopee.vn / vi-VN / Asia/Ho_Chi_Minh / VND and free Apostate engine', () => {
   if (!process.env.SHOPEE_DOMAIN) {
     assert.equal(DOMAIN, 'shopee.vn');
     assert.equal(BASE_URL, 'https://shopee.vn');
@@ -72,6 +80,15 @@ test('Shopee defaults: configured for shopee.vn / vi-VN / Asia/Ho_Chi_Minh / VND
     assert.equal(TIMEZONE, 'Asia/Ho_Chi_Minh');
     assert.equal(CURRENCY, 'VND');
   }
+  if (!process.env.SHOPEE_BROWSER) {
+    assert.equal(BROWSER_ENGINE, 'apostate');
+  }
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+    dependencies: Record<string, string>;
+  };
+  assert.equal(pkg.dependencies.cloakbrowser, undefined);
+  assert.ok(pkg.dependencies['@heretic-tech/apostate']);
+  assert.ok(pkg.dependencies.patchright);
 });
 
 test('Vietnamese UI button regexes match Shopee VN labels', () => {

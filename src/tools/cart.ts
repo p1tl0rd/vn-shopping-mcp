@@ -7,7 +7,7 @@
  * ever checks out or pays.
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { Page } from 'playwright-core';
+import type { Page } from 'patchright';
 import { z } from 'zod';
 import { collectedJson, shopeeCapture, shopeeCaptureAll, shopeeUrl } from '../api/client.js';
 import {
